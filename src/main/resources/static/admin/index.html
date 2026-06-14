@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>管理员控制台</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f4f8; }
+        .header {
+            background: #2c7be5; color: #fff;
+            padding: 14px 30px; display: flex;
+            justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 18px; }
+        .header .logout { cursor: pointer; font-size: 14px; background: rgba(255,255,255,0.2); padding: 5px 14px; border-radius: 4px; }
+        .tabs { background: #fff; padding: 0 30px; border-bottom: 2px solid #e0e0e0; display: flex; gap: 0; }
+        .tab {
+            padding: 14px 24px; cursor: pointer; font-size: 14px;
+            border-bottom: 3px solid transparent; color: #666;
+        }
+        .tab.active { color: #2c7be5; border-bottom-color: #2c7be5; font-weight: bold; }
+        .content { padding: 24px 30px; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .toolbar { margin-bottom: 16px; display: flex; gap: 10px; align-items: center; }
+        .btn {
+            padding: 8px 18px; border: none; border-radius: 5px;
+            cursor: pointer; font-size: 13px;
+        }
+        .btn-primary { background: #2c7be5; color: #fff; }
+        .btn-danger  { background: #e74c3c; color: #fff; }
+        .btn-success { background: #27ae60; color: #fff; }
+        .btn-warning { background: #f39c12; color: #fff; }
+        table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        th { background: #f4f7ff; color: #555; padding: 12px 14px; text-align: left; font-size: 13px; }
+        td { padding: 11px 14px; font-size: 13px; border-top: 1px solid #f0f0f0; }
+        tr:hover td { background: #fafbff; }
+        .modal-bg { display: none; position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.4); z-index: 999; }
+        .modal { background: #fff; width: 380px; margin: 80px auto; border-radius: 10px; padding: 30px; }
+        .modal h3 { margin-bottom: 20px; color: #333; }
+        .form-row { margin-bottom: 14px; }
+        .form-row label { display: block; margin-bottom: 5px; font-size: 13px; color: #666; }
+        .form-row input, .form-row select {
+            width: 100%; padding: 8px 12px;
+            border: 1px solid #ddd; border-radius: 5px; font-size: 13px;
+        }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+        .badge-admin   { background: #fdeaea; color: #c0392b; }
+        .badge-doctor  { background: #e8f4ff; color: #2980b9; }
+        .badge-patient { background: #e8fae8; color: #27ae60; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>🏥 管理员控制台</h1>
+    <span class="logout" onclick="logout()">退出登录</span>
+</div>
+
+<div class="tabs">
+    <div class="tab active" onclick="switchTab('users')">用户管理</div>
+    <div class="tab" onclick="switchTab('departments')">科室管理</div>
+    <div class="tab" onclick="switchTab('doctorStats')">医生统计（视图）</div>
+    <div class="tab" onclick="switchTab('allAppointments')">所有预约（视图）</div>
+</div>
+
+<div class="content">
+    <!-- 用户管理 -->
+    <div id="panel-users" class="panel active">
+        <div class="toolbar">
+            <button class="btn btn-primary" onclick="openUserModal()">+ 新增用户</button>
+        </div>
+        <table>
+            <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>操作</th></tr></thead>
+            <tbody id="userTable"></tbody>
+        </table>
+    </div>
+
+    <!-- 科室管理 -->
+    <div id="panel-departments" class="panel">
+        <div class="toolbar">
+            <button class="btn btn-primary" onclick="openDeptModal()">+ 新增科室</button>
+        </div>
+        <table>
+            <thead><tr><th>ID</th><th>科室名称</th><th>操作</th></tr></thead>
+            <tbody id="deptTable"></tbody>
+        </table>
+    </div>
+
+    <!-- 医生统计视图 -->
+    <div id="panel-doctorStats" class="panel">
+        <table>
+            <thead><tr><th>医生ID</th><th>姓名</th><th>每日限额</th><th>总预约数</th></tr></thead>
+            <tbody id="statsTable"></tbody>
+        </table>
+    </div>
+
+    <!-- 所有预约视图 -->
+    <div id="panel-allAppointments" class="panel">
+        <table>
+            <thead><tr><th>预约ID</th><th>患者</th><th>医生</th><th>医生专长</th><th>预约时间</th><th>状态</th></tr></thead>
+            <tbody id="detailTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 用户弹窗 -->
+<div class="modal-bg" id="userModal">
+    <div class="modal">
+        <h3 id="userModalTitle">新增用户</h3>
+        <div class="form-row"><label>用户名</label><input id="u-username" placeholder="用户名"></div>
+        <div class="form-row"><label>密码</label><input id="u-password" type="password" placeholder="密码"></div>
+        <div class="form-row">
+            <label>角色</label>
+            <select id="u-role">
+                <option value="patient">患者 (patient)</option>
+                <option value="doctor">医生 (doctor)</option>
+                <option value="admin">管理员 (admin)</option>
+            </select>
+        </div>
+        <input type="hidden" id="u-id">
+        <div class="modal-btns">
+            <button class="btn btn-primary" onclick="saveUser()">保存</button>
+            <button class="btn" style="background:#eee" onclick="closeModal('userModal')">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 科室弹窗 -->
+<div class="modal-bg" id="deptModal">
+    <div class="modal">
+        <h3 id="deptModalTitle">新增科室</h3>
+        <div class="form-row"><label>科室名称</label><input id="d-name" placeholder="科室名称"></div>
+        <input type="hidden" id="d-id">
+        <div class="modal-btns">
+            <button class="btn btn-primary" onclick="saveDept()">保存</button>
+            <button class="btn" style="background:#eee" onclick="closeModal('deptModal')">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// 检查登录状态
+const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+if (!user || user.role !== 'admin') {
+    alert('请先以管理员身份登录');
+    window.location.href = '/login.html';
+}
+
+function logout() {
+    sessionStorage.clear();
+    window.location.href = '/login.html';
+}
+
+// 切换标签页
+function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'users') loadUsers();
+    else if (name === 'departments') loadDepts();
+    else if (name === 'doctorStats') loadStats();
+    else if (name === 'allAppointments') loadAllDetails();
+}
+
+// ========== 用户管理 ==========
+function loadUsers() {
+    fetch('/user/list').then(r => r.json()).then(d => {
+        const tbody = document.getElementById('userTable');
+        tbody.innerHTML = d.data.map(u => `
+            <tr>
+                <td>${u.userId}</td>
+                <td>${u.username}</td>
+                <td><span class="badge badge-${u.role}">${u.role}</span></td>
+                <td>
+                    <button class="btn btn-warning" onclick="editUser(${u.userId},'${u.username}','${u.role}')">编辑</button>
+                    <button class="btn btn-danger" onclick="deleteUser(${u.userId})">删除</button>
+                </td>
+            </tr>`).join('');
+    });
+}
+
+function openUserModal() {
+    document.getElementById('userModalTitle').textContent = '新增用户';
+    document.getElementById('u-id').value = '';
+    document.getElementById('u-username').value = '';
+    document.getElementById('u-password').value = '';
+    document.getElementById('u-role').value = 'patient';
+    document.getElementById('userModal').style.display = 'block';
+}
+
+function editUser(id, username, role) {
+    document.getElementById('userModalTitle').textContent = '编辑用户';
+    document.getElementById('u-id').value = id;
+    document.getElementById('u-username').value = username;
+    document.getElementById('u-password').value = '';
+    document.getElementById('u-role').value = role;
+    document.getElementById('userModal').style.display = 'block';
+}
+
+function saveUser() {
+    const id = document.getElementById('u-id').value;
+    const body = {
+        username: document.getElementById('u-username').value,
+        password: document.getElementById('u-password').value,
+        role: document.getElementById('u-role').value
+    };
+    if (id) {
+        body.userId = parseInt(id);
+        fetch('/user/update', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+        .then(r => r.json()).then(d => { alert(d.message); closeModal('userModal'); loadUsers(); });
+    } else {
+        fetch('/user/register', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+        .then(r => r.json()).then(d => { alert(d.message); closeModal('userModal'); loadUsers(); });
+    }
+}
+
+function deleteUser(id) {
+    if (!confirm('确定删除该用户？')) return;
+    fetch('/user/delete/' + id, { method: 'DELETE' }).then(r => r.json()).then(d => { alert(d.message); loadUsers(); });
+}
+
+// ========== 科室管理 ==========
+function loadDepts() {
+    fetch('/department/list').then(r => r.json()).then(d => {
+        const tbody = document.getElementById('deptTable');
+        tbody.innerHTML = d.data.map(dept => `
+            <tr>
+                <td>${dept.deptId}</td>
+                <td>${dept.deptName}</td>
+                <td>
+                    <button class="btn btn-warning" onclick="editDept(${dept.deptId},'${dept.deptName}')">编辑</button>
+                    <button class="btn btn-danger" onclick="deleteDept(${dept.deptId})">删除</button>
+                </td>
+            </tr>`).join('');
+    });
+}
+
+function openDeptModal() {
+    document.getElementById('deptModalTitle').textContent = '新增科室';
+    document.getElementById('d-id').value = '';
+    document.getElementById('d-name').value = '';
+    document.getElementById('deptModal').style.display = 'block';
+}
+
+function editDept(id, name) {
+    document.getElementById('deptModalTitle').textContent = '编辑科室';
+    document.getElementById('d-id').value = id;
+    document.getElementById('d-name').value = name;
+    document.getElementById('deptModal').style.display = 'block';
+}
+
+function saveDept() {
+    const id = document.getElementById('d-id').value;
+    const body = { deptName: document.getElementById('d-name').value };
+    if (id) {
+        body.deptId = parseInt(id);
+        fetch('/department/update', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+        .then(r => r.json()).then(d => { alert(d.message); closeModal('deptModal'); loadDepts(); });
+    } else {
+        fetch('/department/add', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+        .then(r => r.json()).then(d => { alert(d.message); closeModal('deptModal'); loadDepts(); });
+    }
+}
+
+function deleteDept(id) {
+    if (!confirm('确定删除该科室？')) return;
+    fetch('/department/' + id, { method: 'DELETE' }).then(r => r.json()).then(d => { alert(d.message); loadDepts(); });
+}
+
+// ========== 医生统计视图 (vw_doctor_stats: doctor_id, doctor_name, max_patients, total_appointments) ==========
+function loadStats() {
+    fetch('/doctor/stats').then(r => r.json()).then(d => {
+        const tbody = document.getElementById('statsTable');
+        tbody.innerHTML = d.data.map(s => `
+            <tr>
+                <td>${s.doctorId}</td><td>${s.doctorName}</td>
+                <td>${s.maxPatients}</td><td>${s.totalAppointments}</td>
+            </tr>`).join('');
+    });
+}
+
+// ========== 所有预约详情视图 (vw_appointment_details: app_id, patient_name, doctor_name, specialty, app_time, status) ==========
+function loadAllDetails() {
+    fetch('/appointment/details').then(r => r.json()).then(d => {
+        const tbody = document.getElementById('detailTable');
+        const statusMap = { pending:'待确认', confirmed:'已确认', completed:'已完成' };
+        tbody.innerHTML = d.data.map(a => `
+            <tr>
+                <td>${a.appId}</td><td>${a.patientName}</td><td>${a.doctorName}</td>
+                <td>${a.specialty || '-'}</td>
+                <td>${new Date(a.appTime).toLocaleString('zh-CN')}</td>
+                <td>${statusMap[a.status] || a.status}</td>
+            </tr>`).join('');
+    });
+}
+
+// 关闭弹窗
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+// 初始加载
+loadUsers();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yaoyu.mapper.UserMapper">
+
+    <!-- 登录：根据用户名和密码查询 -->
+    <select id="findByUsername" resultType="com.yaoyu.entity.User">
+        SELECT * FROM users WHERE username = #{username}
+    </select>
+
+    <!-- 查询所有用户（管理员用户列表） -->
+    <select id="findAll" resultType="com.yaoyu.entity.User">
+        SELECT * FROM users ORDER BY user_id
+    </select>
+
+    <!-- 注册：插入用户（useGeneratedKeys 回填自增主键） -->
+    <!-- 这里的useGeneratedKeys="true" keyProperty="userId是用来获取数据库的自增主键，再将数据库生成的自增主键值回填到User对象中的userid属性上-->
+    <insert id="insert" parameterType="com.yaoyu.entity.User" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO users (username, password, role) VALUES (#{username}, #{password}, #{role})
+    </insert>
+
+    <!-- 管理员更新用户信息 -->
+    <update id="updateById" parameterType="com.yaoyu.entity.User">
+        UPDATE users
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="role != null">role = #{role},</if>
+        </set>
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 管理员删除用户 -->
+    <delete id="deleteById">
+        DELETE FROM users WHERE user_id = #{userId}
+    </delete>
+
+</mapper>

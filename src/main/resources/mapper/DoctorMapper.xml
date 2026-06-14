@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yaoyu.mapper.DoctorMapper">
+
+    <!-- 查询所有医生 -->
+    <select id="findAll" resultType="com.yaoyu.entity.Doctor">
+        SELECT * FROM doctors ORDER BY doctor_id
+    </select>
+
+    <!-- 根据科室ID查询医生 -->
+    <select id="findByDeptId" resultType="com.yaoyu.entity.Doctor">
+        SELECT * FROM doctors WHERE dept_id = #{deptId}
+    </select>
+
+    <!-- 根据ID查询单个医生 -->
+    <select id="findById" resultType="com.yaoyu.entity.Doctor">
+        SELECT * FROM doctors WHERE doctor_id = #{doctorId}
+    </select>
+
+    <!-- 新增医生 -->
+    <insert id="insert" parameterType="com.yaoyu.entity.Doctor" useGeneratedKeys="true" keyProperty="doctorId">
+        INSERT INTO doctors (user_id, dept_id, doctor_name, title, max_patients, specialty)
+        VALUES (#{userId}, #{deptId}, #{doctorName}, #{title}, #{maxPatients}, #{specialty})
+    </insert>
+
+    <!-- 更新医生信息 -->
+    <update id="updateById" parameterType="com.yaoyu.entity.Doctor">
+        UPDATE doctors
+        <set>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="doctorName != null">doctor_name = #{doctorName},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="maxPatients != null">max_patients = #{maxPatients},</if>
+            <if test="specialty != null">specialty = #{specialty},</if>
+        </set>
+        WHERE doctor_id = #{doctorId}
+    </update>
+
+    <!-- 删除医生（触发器 prevent_doctor_deletion 会阻止有未完成预约的删除） -->
+    <delete id="deleteById">
+        DELETE FROM doctors WHERE doctor_id = #{doctorId}
+    </delete>
+
+    <!-- ==== 视图查询：使用 vw_doctor_stats 视图 ==== -->
+
+    <!-- 查询所有医生统计信息 -->
+    <select id="findAllStats" resultType="com.yaoyu.entity.DoctorStats">
+        SELECT * FROM vw_doctor_stats ORDER BY doctor_id
+    </select>
+
+</mapper>

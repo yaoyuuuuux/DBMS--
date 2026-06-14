@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>医生工作台</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f4f8; }
+        .header { background: #8e44ad; color: #fff; padding: 14px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 18px; }
+        .logout { cursor: pointer; font-size: 13px; background: rgba(255,255,255,0.2); padding: 5px 14px; border-radius: 4px; margin-left: 10px; }
+        .tabs { background: #fff; padding: 0 30px; border-bottom: 2px solid #e0e0e0; display: flex; }
+        .tab { padding: 14px 24px; cursor: pointer; font-size: 14px; border-bottom: 3px solid transparent; color: #666; }
+        .tab.active { color: #8e44ad; border-bottom-color: #8e44ad; font-weight: bold; }
+        .content { padding: 24px 30px; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .btn { padding: 6px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-confirm  { background: #2980b9; color: #fff; }
+        .btn-complete { background: #27ae60; color: #fff; }
+        table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        th { background: #f9f0ff; color: #555; padding: 12px 14px; text-align: left; font-size: 13px; }
+        td { padding: 11px 14px; font-size: 13px; border-top: 1px solid #f0f0f0; }
+        tr:hover td { background: #fdf8ff; }
+        .status-pending   { color: #e67e22; font-weight: bold; }
+        .status-confirmed { color: #2980b9; font-weight: bold; }
+        .status-completed { color: #27ae60; font-weight: bold; }
+        .tip { color: #888; font-size: 13px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>👨‍⚕️ 医生工作台</h1>
+    <div style="display:flex;align-items:center">
+        <span style="font-size:13px;opacity:0.9" id="welcomeMsg"></span>
+        <span class="logout" onclick="logout()">退出</span>
+    </div>
+</div>
+
+<div class="tabs">
+    <div class="tab active" onclick="switchTab('myAppointments')">我的预约列表</div>
+    <div class="tab" onclick="switchTab('detailView')">预约详情（视图）</div>
+</div>
+
+<div class="content">
+    <!-- 我的预约列表 -->
+    <div id="panel-myAppointments" class="panel active">
+        <div class="tip">可以修改预约状态：待确认 → 已确认 → 已完成</div>
+        <table>
+            <thead>
+                <tr><th>预约ID</th><th>患者ID</th><th>预约时间</th><th>当前状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="appointTable"></tbody>
+        </table>
+    </div>
+
+    <!-- 预约详情视图 -->
+    <div id="panel-detailView" class="panel">
+        <div class="tip">以下数据来自 vw_appointment_details 视图，展示患者姓名等完整信息</div>
+        <table>
+            <thead>
+                <tr><th>预约ID</th><th>患者姓名</th><th>医生专长</th><th>预约时间</th><th>状态</th></tr>
+            </thead>
+            <tbody id="detailTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+if (!user || user.role !== 'doctor') {
+    alert('请先以医生身份登录');
+    window.location.href = '/login.html';
+}
+document.getElementById('welcomeMsg').textContent = '欢迎，' + user.username;
+
+// 医生的 doctorId 与 userId 不同，这里需要通过 userId 找到对应的 doctorId
+// 简化处理：先用 userId 作为 doctorId（实际项目需要调用接口查找）
+let doctorId = null;
+
+// 通过查询所有医生找到当前用户对应的医生记录
+fetch('/doctor/list').then(r => r.json()).then(d => {
+    const doc = d.data.find(item => item.userId === user.userId);
+    if (doc) {
+        doctorId = doc.doctorId;
+        loadAppointments();
+    } else {
+        document.getElementById('appointTable').innerHTML =
+            '<tr><td colspan="5" style="text-align:center;color:#999">未找到您的医生信息，请联系管理员</td></tr>';
+    }
+});
+
+function logout() { sessionStorage.clear(); window.location.href = '/login.html'; }
+
+function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'myAppointments') loadAppointments();
+    else if (name === 'detailView') loadDetailView();
+}
+
+// 加载我的预约列表（原始数据）
+function loadAppointments() {
+    if (!doctorId) return;
+    fetch('/appointment/doctor/' + doctorId).then(r => r.json()).then(d => {
+        const tbody = document.getElementById('appointTable');
+        if (!d.data || d.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999">暂无预约</td></tr>';
+            return;
+        }
+        const statusMap = { pending:'待确认', confirmed:'已确认', completed:'已完成' };
+        tbody.innerHTML = d.data.map(a => `
+            <tr>
+                <td>${a.appId}</td>
+                <td>${a.patientId}</td>
+                <td>${new Date(a.appTime).toLocaleString('zh-CN')}</td>
+                <td class="status-${a.status}">${statusMap[a.status] || a.status}</td>
+                <td>
+                    ${a.status === 'pending'    ? `<button class="btn btn-confirm"  onclick="updateStatus(${a.appId},'confirmed')">确认预约</button>` : ''}
+                    ${a.status === 'confirmed'  ? `<button class="btn btn-complete" onclick="updateStatus(${a.appId},'completed')">标记完成</button>` : ''}
+                    ${a.status === 'completed'  ? '<span style="color:#999">已完成</span>' : ''}
+                </td>
+            </tr>`).join('');
+    });
+}
+
+// 更新预约状态
+function updateStatus(appId, status) {
+    const statusText = { confirmed:'已确认', completed:'已完成' };
+    if (!confirm(`确认将该预约标记为「${statusText[status]}」？`)) return;
+
+    fetch('/appointment/status/' + appId + '?status=' + status, { method: 'PUT' })
+    .then(r => r.json())
+    .then(d => {
+        alert(d.message);
+        loadAppointments();
+    });
+}
+
+// 加载预约详情视图（包含患者姓名等完整信息）
+function loadDetailView() {
+    if (!doctorId) return;
+    fetch('/appointment/details/doctor/' + doctorId).then(r => r.json()).then(d => {
+        const tbody = document.getElementById('detailTable');
+        if (!d.data || d.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">暂无记录</td></tr>';
+            return;
+        }
+        const statusMap = { pending:'待确认', confirmed:'已确认', completed:'已完成' };
+        tbody.innerHTML = d.data.map(a => `
+            <tr>
+                <td>${a.appId}</td>
+                <td>${a.patientName}</td>
+                <td>${a.specialty || '-'}</td>
+                <td>${new Date(a.appTime).toLocaleString('zh-CN')}</td>
+                <td class="status-${a.status}">${statusMap[a.status] || a.status}</td>
+            </tr>`).join('');
+    });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yaoyu.mapper.PatientMapper">
+
+    <resultMap id="BaseResultMap" type="com.yaoyu.entity.Patient">
+        <id column="patient_id" property="patientId"/>
+        <result column="user_id" property="userId"/>
+        <result column="patient_name" property="patientName"/>
+        <result column="phone" property="phone"/>
+        <result column="gender" property="gender"/>
+        <result column="medical_history" property="medicalHistory"/>
+        <result column="doctor_id" property="doctorId"/>
+    </resultMap>
+
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT * FROM patients WHERE user_id = #{userId} LIMIT 1
+    </select>
+
+    <!-- 插入患者记录 -->
+    <insert id="insert" parameterType="com.yaoyu.entity.Patient" useGeneratedKeys="true" keyProperty="patientId">
+        INSERT INTO patients (user_id, patient_name)
+        VALUES (#{userId}, #{patientName})
+    </insert>
+
+</mapper>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>诊所预约系统 - 注册</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .register-box {
+            background: #fff;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 380px;
+        }
+        h2 {
+            text-align: center;
+            color: #2c7be5;
+            margin-bottom: 30px;
+            font-size: 22px;
+        }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 6px; color: #555; font-size: 14px; }
+        input, select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus { border-color: #2c7be5; }
+        button {
+            width: 100%;
+            padding: 11px;
+            background: #27ae60;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background 0.2s;
+        }
+        button:hover { background: #219a52; }
+        .back-link {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #888;
+        }
+        .back-link a { color: #2c7be5; text-decoration: none; }
+        #msg {
+            margin-top: 14px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+        }
+        .msg-error { background: #fde8e8; color: #c0392b; }
+        .msg-success { background: #e8f8e8; color: #27ae60; }
+    </style>
+</head>
+<body>
+<div class="register-box">
+    <h2>📝 注册新账号</h2>
+    <div class="form-group">
+        <label>用户名</label>
+        <input type="text" id="username" placeholder="请输入用户名">
+    </div>
+    <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="password" placeholder="请输入密码">
+    </div>
+    <div class="form-group">
+        <label>身份</label>
+        <select id="role">
+            <option value="patient">患者</option>
+            <option value="doctor">医生</option>
+            <option value="admin">管理员</option>
+        </select>
+    </div>
+    <button onclick="doRegister()">注 册</button>
+    <div id="msg"></div>
+    <div class="back-link"><a href="/login.html">← 返回登录</a></div>
+</div>
+
+<script>
+    function doRegister() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const role = document.getElementById('role').value;
+
+        if (!username || !password) {
+            showMsg('用户名和密码不能为空', 'error');
+            return;
+        }
+
+        fetch('/user/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, role })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.code === 200) {
+                showMsg('注册成功！即将跳转登录页...', 'success');
+                setTimeout(() => { window.location.href = '/login.html'; }, 1000);
+            } else {
+                showMsg(data.message, 'error');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showMsg('网络错误，请确保后端服务已启动', 'error');
+        });
+    }
+
+    function showMsg(text, type) {
+        const el = document.getElementById('msg');
+        el.textContent = text;
+        el.className = type === 'error' ? 'msg-error' : 'msg-success';
+        el.style.display = 'block';
+    }
+</script>
+</body>
+</html>

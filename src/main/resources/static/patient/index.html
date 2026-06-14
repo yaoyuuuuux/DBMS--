@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>患者中心</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f4f8; }
+        .header { background: #27ae60; color: #fff; padding: 14px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 18px; }
+        .header .info { font-size: 13px; opacity: 0.9; }
+        .logout { cursor: pointer; font-size: 13px; background: rgba(255,255,255,0.2); padding: 5px 14px; border-radius: 4px; margin-left: 10px; }
+        .tabs { background: #fff; padding: 0 30px; border-bottom: 2px solid #e0e0e0; display: flex; }
+        .tab { padding: 14px 24px; cursor: pointer; font-size: 14px; border-bottom: 3px solid transparent; color: #666; }
+        .tab.active { color: #27ae60; border-bottom-color: #27ae60; font-weight: bold; }
+        .content { padding: 24px 30px; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .btn { padding: 8px 18px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; }
+        .btn-primary { background: #27ae60; color: #fff; }
+        .btn-danger  { background: #e74c3c; color: #fff; }
+        table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        th { background: #f0fff4; color: #555; padding: 12px 14px; text-align: left; font-size: 13px; }
+        td { padding: 11px 14px; font-size: 13px; border-top: 1px solid #f0f0f0; }
+        tr:hover td { background: #f9fffc; }
+        .modal-bg { display: none; position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.4); z-index: 999; }
+        .modal { background: #fff; width: 400px; margin: 80px auto; border-radius: 10px; padding: 30px; }
+        .modal h3 { margin-bottom: 20px; }
+        .form-row { margin-bottom: 14px; }
+        .form-row label { display: block; margin-bottom: 5px; font-size: 13px; color: #666; }
+        .form-row input, .form-row select { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 13px; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+        .status-pending   { color: #e67e22; font-weight: bold; }
+        .status-confirmed { color: #2980b9; font-weight: bold; }
+        .status-completed { color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>🩺 患者中心</h1>
+    <div style="display:flex;align-items:center">
+        <span class="info" id="welcomeMsg"></span>
+        <span class="logout" onclick="logout()">退出</span>
+    </div>
+</div>
+
+<div class="tabs">
+    <div class="tab active" onclick="switchTab('doctors')">医生列表</div>
+    <div class="tab" onclick="switchTab('history')">我的预约历史</div>
+</div>
+
+<div class="content">
+    <!-- 医生列表 -->
+    <div id="panel-doctors" class="panel active">
+        <div style="margin-bottom:16px;color:#666;font-size:13px">选择医生，点击「立即预约」提交预约</div>
+        <table>
+            <thead><tr><th>医生ID</th><th>专长</th><th>职称</th><th>科室ID</th><th>每日限额</th><th>操作</th></tr></thead>
+            <tbody id="doctorTable"></tbody>
+        </table>
+    </div>
+
+    <!-- 预约历史（使用视图） -->
+    <div id="panel-history" class="panel">
+        <div style="margin-bottom:16px;color:#666;font-size:13px">以下数据来自 vw_appointment_details 视图</div>
+        <table>
+            <thead><tr><th>预约ID</th><th>医生姓名</th><th>医生专长</th><th>预约时间</th><th>状态</th></tr></thead>
+            <tbody id="historyTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 预约弹窗 -->
+<div class="modal-bg" id="appointModal">
+    <div class="modal">
+        <h3>提交预约</h3>
+        <div class="form-row">
+            <label>医生</label>
+            <input id="ap-doctor" readonly style="background:#f5f5f5">
+        </div>
+        <div class="form-row">
+            <label>预约时间</label>
+            <input type="datetime-local" id="ap-time">
+        </div>
+        <input type="hidden" id="ap-doctorId">
+        <div class="modal-btns">
+            <button class="btn btn-primary" onclick="submitAppointment()">确认预约</button>
+            <button class="btn" style="background:#eee" onclick="closeModal()">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+if (!user || user.role !== 'patient') {
+    alert('请先以患者身份登录');
+    window.location.href = '/login.html';
+}
+document.getElementById('welcomeMsg').textContent = '欢迎，' + user.username;
+
+// 使用登录时返回的 patientId
+const patientId = user.patientId;
+
+// 安全检查
+if (!patientId) {
+    alert('患者信息未找到，请重新注册');
+    sessionStorage.clear();
+    window.location.href = '/login.html';
+}
+
+function logout() { sessionStorage.clear(); window.location.href = '/login.html'; }
+
+function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'doctors') loadDoctors();
+    else if (name === 'history') loadHistory();
+}
+
+// 加载医生列表
+function loadDoctors() {
+    fetch('/doctor/list').then(r => r.json()).then(d => {
+        const tbody = document.getElementById('doctorTable');
+        tbody.innerHTML = d.data.map(doc => `
+            <tr>
+                <td>${doc.doctorId}</td>
+                <td>${doc.specialty || '未设置'}</td>
+                <td>${doc.title || '未设置'}</td>
+                <td>${doc.deptId}</td>
+                <td>${doc.maxPatients}</td>
+                <td><button class="btn btn-primary" onclick="openAppointModal(${doc.doctorId}, '${doc.specialty||'医生'+doc.doctorId}')">立即预约</button></td>
+            </tr>`).join('');
+    });
+}
+
+// 打开预约弹窗
+function openAppointModal(doctorId, name) {
+    document.getElementById('ap-doctorId').value = doctorId;
+    document.getElementById('ap-doctor').value = name + ' (ID:' + doctorId + ')';
+    // 默认设置为明天上午9点
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(9, 0, 0, 0);
+    document.getElementById('ap-time').value = tomorrow.toISOString().slice(0,16);
+    document.getElementById('appointModal').style.display = 'block';
+}
+
+// 提交预约（触发器会自动检查号源是否已满）
+function submitAppointment() {
+    const doctorId = parseInt(document.getElementById('ap-doctorId').value);
+    const appTime = document.getElementById('ap-time').value;
+    if (!appTime) { alert('请选择预约时间'); return; }
+
+    fetch('/appointment/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            patientId: patientId,
+            doctorId: doctorId,
+            appTime: appTime,
+            status: 'pending'
+        })
+    })
+    .then(r => r.json())
+    .then(d => {
+        // 无论成功或失败，都弹窗提示（触发器错误会被后端捕获后返回）
+        alert(d.message);
+        if (d.code === 200) closeModal();
+    })
+    .catch(() => alert('网络错误'));
+}
+
+// 加载预约历史（使用 vw_appointment_details 视图）
+function loadHistory() {
+    fetch('/appointment/details/patient/' + patientId).then(r => r.json()).then(d => {
+        const tbody = document.getElementById('historyTable');
+        if (!d.data || d.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">暂无预约记录</td></tr>';
+            return;
+        }
+        const statusMap = { pending:'待确认', confirmed:'已确认', completed:'已完成' };
+        tbody.innerHTML = d.data.map(a => `
+            <tr>
+                <td>${a.appId}</td>
+                <td>${a.doctorName}</td>
+                <td>${a.specialty || '-'}</td>
+                <td>${new Date(a.appTime).toLocaleString('zh-CN')}</td>
+                <td class="status-${a.status}">${statusMap[a.status] || a.status}</td>
+            </tr>`).join('');
+    });
+}
+
+function closeModal() { document.getElementById('appointModal').style.display = 'none'; }
+
+// 初始加载
+loadDoctors();
+</script>
+</body>
+</html>

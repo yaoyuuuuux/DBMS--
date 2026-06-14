@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yaoyu.mapper.AppointmentMapper">
+
+    <!-- 插入预约记录（触发器自动检查号源） -->
+    <insert id="insert" parameterType="com.yaoyu.entity.Appointment">
+        INSERT INTO appointments (patient_id, doctor_id, app_time, status)
+        VALUES (#{patientId}, #{doctorId}, #{appTime}, #{status})
+    </insert>
+
+    <!-- 查询所有预约（管理员） -->
+    <select id="findAll" resultType="com.yaoyu.entity.Appointment">
+        SELECT * FROM appointments ORDER BY app_time DESC
+    </select>
+
+    <!-- 根据患者ID查询（患者查看历史预约） -->
+    <select id="findByPatientId" resultType="com.yaoyu.entity.Appointment">
+        SELECT * FROM appointments WHERE patient_id = #{patientId} ORDER BY app_time DESC
+    </select>
+
+    <!-- 根据医生ID查询（医生查看自己的预约） -->
+    <select id="findByDoctorId" resultType="com.yaoyu.entity.Appointment">
+        SELECT * FROM appointments WHERE doctor_id = #{doctorId} ORDER BY app_time DESC
+    </select>
+
+    <!-- 更新预约状态（医生修改 pending → confirmed/completed） -->
+    <update id="updateStatus">
+        UPDATE appointments SET status = #{status} WHERE app_id = #{appId}
+    </update>
+
+    <!-- 删除预约 -->
+    <delete id="deleteById">
+        DELETE FROM appointments WHERE app_id = #{appId}
+    </delete>
+
+    <!--
+        ==== 视图查询：使用 vw_appointment_details 视图 ====
+
+        视图内部 SQL：
+        SELECT a.app_id, a.patient_id, a.doctor_id,
+               p.patient_name, d.doctor_name, d.specialty, a.app_time, a.status
+        FROM appointments a, patients p, doctors d
+        WHERE a.patient_id = p.patient_id AND a.doctor_id = d.doctor_id
+
+        视图已将三张表（appointments + patients + doctors）关联好，
+        并暴露了 patient_id 和 doctor_id，可直接用于 WHERE 过滤
+    -->
+
+    <!-- 查询所有预约详情（管理员查看） -->
+    <select id="findAllDetails" resultType="com.yaoyu.entity.AppointmentDetail">
+        SELECT * FROM vw_appointment_details ORDER BY app_time DESC
+    </select>
+
+    <!-- 根据患者ID查询详情视图（视图已包含 patient_id，直接过滤） -->
+    <select id="findDetailsByPatientId" resultType="com.yaoyu.entity.AppointmentDetail">
+        SELECT * FROM vw_appointment_details
+        WHERE patient_id = #{patientId}
+        ORDER BY app_time DESC
+    </select>
+
+    <!-- 根据医生ID查询详情视图（视图已包含 doctor_id，直接过滤） -->
+    <select id="findDetailsByDoctorId" resultType="com.yaoyu.entity.AppointmentDetail">
+        SELECT * FROM vw_appointment_details
+        WHERE doctor_id = #{doctorId}
+        ORDER BY app_time DESC
+    </select>
+
+</mapper>

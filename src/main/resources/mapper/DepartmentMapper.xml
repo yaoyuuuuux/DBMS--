@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yaoyu.mapper.DepartmentMapper">
+
+    <!-- 查询所有科室 -->
+    <select id="findAll" resultType="com.yaoyu.entity.Department">
+        SELECT * FROM departments ORDER BY dept_id
+    </select>
+
+    <!-- 根据ID查询单个科室 -->
+    <select id="findById" resultType="com.yaoyu.entity.Department">
+        SELECT * FROM departments WHERE dept_id = #{deptId}
+    </select>
+
+    <!-- 新增科室（支持全字段） -->
+    <insert id="insert" parameterType="com.yaoyu.entity.Department" useGeneratedKeys="true" keyProperty="deptId">
+        INSERT INTO departments (dept_name, location, head_doctor, description)
+        VALUES (#{deptName}, #{location}, #{headDoctor}, #{description})
+    </insert>
+
+    <!-- 更新科室（支持全字段） -->
+    <update id="updateById" parameterType="com.yaoyu.entity.Department">
+        UPDATE departments
+        <set>
+            <if test="deptName != null">dept_name = #{deptName},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="headDoctor != null">head_doctor = #{headDoctor},</if>
+            <if test="description != null">description = #{description},</if>
+        </set>
+        WHERE dept_id = #{deptId}
+    </update>
+
+    <!-- 删除科室 -->
+    <delete id="deleteById">
+        DELETE FROM departments WHERE dept_id = #{deptId}
+    </delete>
+
+</mapper>
