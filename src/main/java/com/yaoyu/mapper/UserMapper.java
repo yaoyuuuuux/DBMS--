@@ -15,6 +15,9 @@ public interface UserMapper {
     // 根据用户名和密码查询（用于登录逻辑）
     User findByUsername(String username, String password);
 
+    // 根据 ID 查询用户
+    User findById(Integer userId);
+
     // 查询所有用户（管理员用户列表）
     List<User> findAll();
 

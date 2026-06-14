@@ -21,6 +21,9 @@ public interface DoctorMapper {
     // 根据ID查询单个医生
     Doctor findById(Integer doctorId);
 
+    // 根据 user_id 查询医生
+    Doctor findByUserId(Integer userId);
+
     // 新增医生
     void insert(Doctor doctor);
 
@@ -29,6 +32,9 @@ public interface DoctorMapper {
 
     // 删除医生（触发器 prevent_doctor_deletion 会在有未完成预约时阻止删除）
     void deleteById(Integer doctorId);
+
+    // 根据 user_id 删除医生记录
+    void deleteByUserId(Integer userId);
 
     // 【视图查询】查询 vw_doctor_stats 视图（医生统计信息）
     List<DoctorStats> findAllStats();

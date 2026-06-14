@@ -39,9 +39,9 @@ public class DoctorController {
 
     /**
      * 根据ID查询单个医生
-     * GET /doctor/{id}
+     * GET /doctor/get/{id}
      */
-    @GetMapping("/{id}")
+    @GetMapping("/get/{id}")
     public Result<Doctor> getById(@PathVariable Integer id) {
         return Result.success(doctorService.findById(id));
     }
@@ -68,9 +68,9 @@ public class DoctorController {
 
     /**
      * 删除医生（触发器 prevent_doctor_deletion 会阻止有未完成预约的删除）
-     * DELETE /doctor/{id}
+     * DELETE /doctor/delete/{id}
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     public Result<String> delete(@PathVariable Integer id) {
         doctorService.deleteById(id);
         return Result.success("删除成功", null);

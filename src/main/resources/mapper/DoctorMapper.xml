@@ -17,6 +17,11 @@
         SELECT * FROM doctors WHERE doctor_id = #{doctorId}
     </select>
 
+    <!-- 根据 user_id 查询医生 -->
+    <select id="findByUserId" resultType="com.yaoyu.entity.Doctor">
+        SELECT * FROM doctors WHERE user_id = #{userId} LIMIT 1
+    </select>
+
     <!-- 新增医生 -->
     <insert id="insert" parameterType="com.yaoyu.entity.Doctor" useGeneratedKeys="true" keyProperty="doctorId">
         INSERT INTO doctors (user_id, dept_id, doctor_name, title, max_patients, specialty)
@@ -39,6 +44,11 @@
     <!-- 删除医生（触发器 prevent_doctor_deletion 会阻止有未完成预约的删除） -->
     <delete id="deleteById">
         DELETE FROM doctors WHERE doctor_id = #{doctorId}
+    </delete>
+
+    <!-- 根据 user_id 删除医生记录 -->
+    <delete id="deleteByUserId">
+        DELETE FROM doctors WHERE user_id = #{userId}
     </delete>
 
     <!-- ==== 视图查询：使用 vw_doctor_stats 视图 ==== -->

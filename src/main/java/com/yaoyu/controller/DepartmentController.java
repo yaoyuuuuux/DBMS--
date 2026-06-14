@@ -29,9 +29,9 @@ public class DepartmentController {
 
     /**
      * 根据ID查询单个科室
-     * GET /department/{id}
+     * GET /department/get/{id}
      */
-    @GetMapping("/{id}")
+    @GetMapping("/get/{id}")
     public Result<Department> getById(@PathVariable Integer id) {
         return Result.success(departmentService.findById(id));
     }
@@ -58,9 +58,9 @@ public class DepartmentController {
 
     /**
      * 删除科室（管理员功能）
-     * DELETE /department/{id}
+     * DELETE /department/delete/{id}
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     public Result<String> delete(@PathVariable Integer id) {
         departmentService.deleteById(id);
         return Result.success("删除成功", null);

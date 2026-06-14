@@ -24,4 +24,14 @@
         VALUES (#{userId}, #{patientName})
     </insert>
 
+    <!-- 根据 user_id 删除患者记录 -->
+    <delete id="deleteByUserId">
+        DELETE FROM patients WHERE user_id = #{userId}
+    </delete>
+
+    <!-- 清除对指定医生的引用（将 doctor_id 设为 NULL） -->
+    <update id="clearDoctorId">
+        UPDATE patients SET doctor_id = NULL WHERE doctor_id = #{doctorId}
+    </update>
+
 </mapper>

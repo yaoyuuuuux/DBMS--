@@ -8,6 +8,11 @@
         SELECT * FROM users WHERE username = #{username}
     </select>
 
+    <!-- 根据 ID 查询用户 -->
+    <select id="findById" resultType="com.yaoyu.entity.User">
+        SELECT * FROM users WHERE user_id = #{userId}
+    </select>
+
     <!-- 查询所有用户（管理员用户列表） -->
     <select id="findAll" resultType="com.yaoyu.entity.User">
         SELECT * FROM users ORDER BY user_id

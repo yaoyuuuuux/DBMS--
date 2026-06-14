@@ -72,9 +72,9 @@ public class AppointmentController {
 
     /**
      * 删除预约
-     * DELETE /appointment/{appId}
+     * DELETE /appointment/delete/{appId}
      */
-    @DeleteMapping("/{appId}")
+    @DeleteMapping("/delete/{appId}")
     public Result<String> delete(@PathVariable Integer appId) {
         appointmentService.deleteById(appId);
         return Result.success("删除成功", null);
